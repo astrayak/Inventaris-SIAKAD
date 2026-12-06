@@ -2,9 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\LaporanInventarisExport;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon; // Tambahan untuk manipulasi tanggal
+use Maatwebsite\Excel\Facades\Excel;
+
+// Tambahan untuk manipulasi tanggal
 
 class LaporanController extends Controller
 {
@@ -193,7 +197,7 @@ class LaporanController extends Controller
         // =====================================================
         // DATA UNTUK GRAFIK TREN (LINE CHART) -- TAMBAHAN BARU
         // =====================================================
-        
+
         $chartDates = [];
         $chartPeminjaman = [];
         $chartPengembalian = [];
@@ -207,19 +211,32 @@ class LaporanController extends Controller
             $start = $end->copy()->subDays(30);
         }
 
+        // Agregasi sekali untuk seluruh rentang, bukan dua kueri per hari.
+        $peminjamanPerHari = DB::table('peminjaman')
+            ->whereBetween('tanggal_pinjam', [
+                $start->copy()->startOfDay()->toDateString(),
+                $end->copy()->startOfDay()->toDateString(),
+            ])
+            ->selectRaw('DATE(tanggal_pinjam) as tanggal, COUNT(*) as total')
+            ->groupBy('tanggal')
+            ->pluck('total', 'tanggal');
+
+        $pengembalianPerHari = DB::table('pengembalian')
+            ->whereBetween('tanggal_pengembalian', [
+                $start->copy()->startOfDay()->toDateString(),
+                $end->copy()->startOfDay()->toDateString(),
+            ])
+            ->selectRaw('DATE(tanggal_pengembalian) as tanggal, COUNT(*) as total')
+            ->groupBy('tanggal')
+            ->pluck('total', 'tanggal');
+
         // Looping setiap hari dalam rentang tersebut
         for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
             $chartDates[] = $date->format('d M');
-            
-            // Hitung peminjaman per hari
-            $chartPeminjaman[] = DB::table('peminjaman')
-                ->whereDate('tanggal_pinjam', $date->format('Y-m-d'))
-                ->count();
-                
-            // Hitung pengembalian per hari
-            $chartPengembalian[] = DB::table('pengembalian')
-                ->whereDate('tanggal_pengembalian', $date->format('Y-m-d'))
-                ->count();
+            $kunciTanggal = $date->format('Y-m-d');
+
+            $chartPeminjaman[] = (int) ($peminjamanPerHari[$kunciTanggal] ?? 0);
+            $chartPengembalian[] = (int) ($pengembalianPerHari[$kunciTanggal] ?? 0);
         }
 
         return view('laporan.index', compact(
@@ -245,11 +262,12 @@ class LaporanController extends Controller
             'chartPengembalian'     // Tambahan
         ));
     }
+
     public function exportExcel()
     {
-        return \Maatwebsite\Excel\Facades\Excel::download(
-            new \App\Exports\LaporanInventarisExport(),
-            'laporan-inventaris-' . date('Y-m-d') . '.xlsx'
+        return Excel::download(
+            new LaporanInventarisExport,
+            'laporan-inventaris-'.date('Y-m-d').'.xlsx'
         );
     }
 }

@@ -41,9 +41,11 @@ class PengaturanController extends Controller
             'telepon' => 'nullable|string|max:30',
             'website' => 'nullable|string|max:255',
             'deskripsi' => 'nullable|string',
-            'warna_tema' => 'required|string|max:7',
+            'warna_tema' => ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'denda_per_hari' => 'required|integer|min:0|max:1000000',
             'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'warna_tema.regex' => 'Warna tema harus berupa kode hex, contoh #1746C5.',
         ]);
 
         $pengaturan = Pengaturan::first();

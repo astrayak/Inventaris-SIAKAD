@@ -1,7 +1,11 @@
 @props(['size' => 38])
 
+@php
+    $logoSekolah = $sekolah ?? null;
+@endphp
+
 <img
-    src="{{ asset('image/logoi.svg') }}"
+    src="{{ $logoSekolah?->logoUrl() ?? asset('image/logoi.svg') }}"
     width="{{ $size }}"
     height="{{ $size }}"
     alt=""

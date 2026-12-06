@@ -149,12 +149,16 @@ class PengembalianController extends Controller
     public function store(Request $request, $id)
     {
         $request->validate([
-            'tanggal_pengembalian' => ['required', 'date'],
+            'tanggal_pengembalian' => ['required', 'date', 'before_or_equal:today'],
             'catatan' => ['nullable', 'string', 'max:1000'],
             'detail' => ['required', 'array'],
             'detail.*.jumlah' => ['nullable', 'integer', 'min:0'],
             'detail.*.kondisi' => ['nullable', 'in:baik,rusak_ringan,rusak_berat'],
             'detail.*.catatan' => ['nullable', 'string', 'max:500'],
+        ], [
+            'tanggal_pengembalian.required' => 'Tanggal pengembalian wajib diisi.',
+            'tanggal_pengembalian.date' => 'Tanggal pengembalian tidak valid.',
+            'tanggal_pengembalian.before_or_equal' => 'Tanggal pengembalian tidak boleh melewati hari ini.',
         ]);
 
         try {

@@ -3,10 +3,6 @@
 @section('title', 'Pengaturan')
 
 @section('content')
-    @php
-        $logoSekolah = $pengaturan->logo ? asset('storage/' . $pengaturan->logo) : asset('image/logoi.svg');
-    @endphp
-
     <div class="page">
         <div class="page-head">
             <div class="page-head-main">
@@ -114,14 +110,14 @@
 
                             <div class="row" style="align-items: flex-start; gap: 16px; flex-wrap: wrap;">
                                 <div class="logo-preview">
-                                    <img src="{{ $logoSekolah }}" alt="Pratinjau logo sekolah">
+                                    <img src="{{ $pengaturan->logoUrl() }}" alt="Pratinjau logo sekolah">
                                 </div>
 
                                 <div class="stack" style="gap: 6px; flex: 1 1 240px;">
                                     <input type="file" id="logo" name="logo"
                                         accept="image/jpeg,image/png,image/webp" class="input" style="padding: 8px 10px;">
                                     <span class="hint">JPG, PNG, atau WEBP. Maksimal 2 MB.</span>
-                                    <span class="hint">Logo aplikasi pada sidebar menggunakan lambang resmi sistem.</span>
+                                    <span class="hint">Logo ini dipakai di sidebar, halaman masuk, dan favicon tab browser.</span>
                                 </div>
                             </div>
 

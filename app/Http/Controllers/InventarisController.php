@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class InventarisController extends Controller
@@ -120,14 +121,19 @@ class InventarisController extends Controller
             $foto = $request->file('foto_alat');
             $folder = public_path('uploads/alat');
 
-            if (!is_dir($folder)) {
+            if (! is_dir($folder)) {
                 mkdir($folder, 0755, true);
             }
 
-            $namaFoto = Str::uuid() . '.' . $foto->getClientOriginalExtension();
+            // Ekstensi mengikuti hasil deteksi tipe gambar, bukan nama dari klien,
+            // agar file unggahan di folder publik tidak pernah berekstensi skrip.
+            $ekstensi = in_array($foto->extension(), ['jpg', 'jpeg', 'png', 'webp'], true)
+                ? $foto->extension()
+                : 'jpg';
+            $namaFoto = Str::uuid().'.'.$ekstensi;
             $foto->move($folder, $namaFoto);
 
-            $fotoPath = 'uploads/alat/' . $namaFoto;
+            $fotoPath = 'uploads/alat/'.$namaFoto;
         }
 
         DB::table('alat')->insert([
@@ -151,6 +157,7 @@ class InventarisController extends Controller
             ->route('inventaris.index')
             ->with('success', 'Alat berhasil ditambahkan ke inventaris.');
     }
+
     // DETAIL BARANG
     public function show($id)
     {
@@ -160,7 +167,7 @@ class InventarisController extends Controller
             ->where('alat.id', $id)
             ->first();
 
-        if (!$alat) {
+        if (! $alat) {
             abort(404, 'Data alat tidak ditemukan.');
         }
 
@@ -194,7 +201,7 @@ class InventarisController extends Controller
     {
         $alat = DB::table('alat')->where('id', $id)->first();
 
-        if (!$alat) {
+        if (! $alat) {
             abort(404, 'Data alat tidak ditemukan.');
         }
 
@@ -210,12 +217,12 @@ class InventarisController extends Controller
     {
         $alat = DB::table('alat')->where('id', $id)->first();
 
-        if (!$alat) {
+        if (! $alat) {
             abort(404, 'Data alat tidak ditemukan.');
         }
 
         $validated = $request->validate([
-            'kode_alat' => 'required|string|max:50|unique:alat,kode_alat,' . $id,
+            'kode_alat' => 'required|string|max:50|unique:alat,kode_alat,'.$id,
             'nama_alat' => 'required|string|max:150',
             'kategori_id' => 'required|exists:kategori,id',
             'merk' => 'nullable|string|max:100',
@@ -239,18 +246,33 @@ class InventarisController extends Controller
         ]);
 
         $dipinjam = max(0, (int) $alat->stok_total - (int) $alat->stok_tersedia);
-        $stokTersedia = max(0, (int) $validated['stok_total'] - $dipinjam);
+
+        // Stok total tidak boleh turun di bawah unit yang masih dipinjam/ditangani,
+        // agar stok tersedia tidak pernah menjadi angka semu.
+        if ((int) $validated['stok_total'] < $dipinjam) {
+            throw ValidationException::withMessages([
+                'stok_total' => 'Stok total tidak boleh kurang dari '.$dipinjam.
+                    ' unit yang masih dipinjam atau dalam penanganan.',
+            ]);
+        }
+
+        $stokTersedia = (int) $validated['stok_total'] - $dipinjam;
         $fotoPath = $alat->foto_alat;
 
         if ($request->hasFile('foto_alat')) {
             $foto = $request->file('foto_alat');
             $folder = public_path('uploads/alat');
 
-            if (!is_dir($folder)) {
+            if (! is_dir($folder)) {
                 mkdir($folder, 0755, true);
             }
 
-            $namaFoto = Str::uuid() . '.' . $foto->getClientOriginalExtension();
+            // Ekstensi mengikuti hasil deteksi tipe gambar, bukan nama dari klien,
+            // agar file unggahan di folder publik tidak pernah berekstensi skrip.
+            $ekstensi = in_array($foto->extension(), ['jpg', 'jpeg', 'png', 'webp'], true)
+                ? $foto->extension()
+                : 'jpg';
+            $namaFoto = Str::uuid().'.'.$ekstensi;
             $foto->move($folder, $namaFoto);
 
             if ($alat->foto_alat && str_starts_with($alat->foto_alat, 'uploads/alat/')) {
@@ -260,7 +282,7 @@ class InventarisController extends Controller
                 }
             }
 
-            $fotoPath = 'uploads/alat/' . $namaFoto;
+            $fotoPath = 'uploads/alat/'.$namaFoto;
         }
 
         DB::table('alat')->where('id', $id)->update([
@@ -288,7 +310,7 @@ class InventarisController extends Controller
     {
         $alat = DB::table('alat')->where('id', $id)->first();
 
-        if (!$alat) {
+        if (! $alat) {
             abort(404, 'Data alat tidak ditemukan.');
         }
 

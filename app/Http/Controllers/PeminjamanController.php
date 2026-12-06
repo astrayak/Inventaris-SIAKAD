@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PeminjamanController extends Controller
 {
@@ -94,7 +95,7 @@ class PeminjamanController extends Controller
             ->count();
 
         $dipinjam = DB::table('peminjaman')
-            ->where('status', 'dipinjam')
+            ->whereIn('status', ['disetujui', 'dipinjam'])
             ->count();
 
         $selesai = DB::table('peminjaman')
@@ -126,17 +127,17 @@ class PeminjamanController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (!$peminjaman) {
+            if (! $peminjaman) {
                 return [
                     'success' => false,
-                    'message' => 'Data peminjaman tidak ditemukan.'
+                    'message' => 'Data peminjaman tidak ditemukan.',
                 ];
             }
 
             if ($peminjaman->status !== 'menunggu') {
                 return [
                     'success' => false,
-                    'message' => 'Peminjaman ini sudah diproses.'
+                    'message' => 'Peminjaman ini sudah diproses.',
                 ];
             }
 
@@ -148,7 +149,7 @@ class PeminjamanController extends Controller
             if ($detail->isEmpty()) {
                 return [
                     'success' => false,
-                    'message' => 'Detail alat pada peminjaman ini kosong.'
+                    'message' => 'Detail alat pada peminjaman ini kosong.',
                 ];
             }
 
@@ -156,7 +157,7 @@ class PeminjamanController extends Controller
             $kebutuhan = [];
 
             foreach ($detail as $item) {
-                if (!isset($kebutuhan[$item->alat_id])) {
+                if (! isset($kebutuhan[$item->alat_id])) {
                     $kebutuhan[$item->alat_id] = 0;
                 }
 
@@ -171,19 +172,26 @@ class PeminjamanController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (!$alat) {
+                if (! $alat) {
                     return [
                         'success' => false,
-                        'message' => 'Data alat tidak ditemukan.'
+                        'message' => 'Data alat tidak ditemukan.',
+                    ];
+                }
+
+                if (! $alat->is_active) {
+                    return [
+                        'success' => false,
+                        'message' => 'Alat "'.$alat->nama_alat.'" sudah dinonaktifkan.',
                     ];
                 }
 
                 if ($alat->stok_tersedia < $jumlah) {
                     return [
                         'success' => false,
-                        'message' => 'Stok alat "' . $alat->nama_alat .
-                            '" tidak mencukupi. Stok tersedia: ' .
-                            $alat->stok_tersedia . ', dibutuhkan: ' . $jumlah . '.'
+                        'message' => 'Stok alat "'.$alat->nama_alat.
+                            '" tidak mencukupi. Stok tersedia: '.
+                            $alat->stok_tersedia.', dibutuhkan: '.$jumlah.'.',
                     ];
                 }
             }
@@ -207,8 +215,8 @@ class PeminjamanController extends Controller
 
             return [
                 'success' => true,
-                'message' => 'Peminjaman ' . $peminjaman->kode_peminjaman .
-                    ' berhasil disetujui dan stok telah diperbarui.'
+                'message' => 'Peminjaman '.$peminjaman->kode_peminjaman.
+                    ' berhasil disetujui dan stok telah diperbarui.',
             ];
         });
 
@@ -228,34 +236,50 @@ class PeminjamanController extends Controller
             'alasan_penolakan.max' => 'Alasan maksimal 500 karakter.',
         ]);
 
-        $peminjaman = DB::table('peminjaman')
-            ->where('id', $id)
-            ->first();
+        $hasil = DB::transaction(function () use ($request, $id) {
 
-        if (!$peminjaman) {
-            return redirect()->back()->with('error', 'Data peminjaman tidak ditemukan.');
-        }
+            // Kunci baris agar tidak bisa ditolak dua kali atau bersamaan dengan persetujuan.
+            $peminjaman = DB::table('peminjaman')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->first();
 
-        if ($peminjaman->status !== 'menunggu') {
-            return redirect()->back()->with('error', 'Peminjaman ini sudah diproses.');
-        }
+            if (! $peminjaman) {
+                return [
+                    'success' => false,
+                    'message' => 'Data peminjaman tidak ditemukan.',
+                ];
+            }
 
-        DB::table('peminjaman')
-            ->where('id', $id)
-            ->update([
-                'status' => 'ditolak',
-                'disetujui_oleh' => auth()->id(),
-                'alasan_penolakan' => $request->alasan_penolakan,
-                'tanggal_ditolak' => now(),
-                'updated_at' => now(),
-            ]);
+            if ($peminjaman->status !== 'menunggu') {
+                return [
+                    'success' => false,
+                    'message' => 'Peminjaman ini sudah diproses.',
+                ];
+            }
+
+            DB::table('peminjaman')
+                ->where('id', $id)
+                ->where('status', 'menunggu')
+                ->update([
+                    'status' => 'ditolak',
+                    'disetujui_oleh' => auth()->id(),
+                    'alasan_penolakan' => $request->alasan_penolakan,
+                    'tanggal_ditolak' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            return [
+                'success' => true,
+                'message' => 'Peminjaman '.$peminjaman->kode_peminjaman.' berhasil ditolak.',
+            ];
+        });
 
         return redirect()->back()->with(
-            'success',
-            'Peminjaman ' . $peminjaman->kode_peminjaman . ' berhasil ditolak.'
+            $hasil['success'] ? 'success' : 'error',
+            $hasil['message']
         );
     }
-
 
     public function store(Request $request)
     {
@@ -295,36 +319,58 @@ class PeminjamanController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (!$alat || !$alat->is_active) {
+                if (! $alat || ! $alat->is_active) {
                     throw new \Exception('Alat tidak tersedia atau sudah dinonaktifkan.');
                 }
 
                 if ($alat->stok_tersedia < $request->jumlah) {
                     throw new \Exception(
-                        'Stok ' . $alat->nama_alat .
-                            ' tidak mencukupi. Tersedia: ' . $alat->stok_tersedia
+                        'Stok '.$alat->nama_alat.
+                            ' tidak mencukupi. Tersedia: '.$alat->stok_tersedia
+                    );
+                }
+
+                // Cegah pengajuan identik yang masih menunggu (klik ganda/retry).
+                // Pengajuan dengan tanggal atau jumlah berbeda tetap diperbolehkan.
+                $sudahMengajukan = DB::table('peminjaman')
+                    ->join('detail_peminjaman', 'detail_peminjaman.peminjaman_id', '=', 'peminjaman.id')
+                    ->where('peminjaman.pengguna_id', auth()->id())
+                    ->where('peminjaman.status', 'menunggu')
+                    ->where('peminjaman.tanggal_pinjam', $request->tanggal_pinjam)
+                    ->where('peminjaman.tanggal_kembali_rencana', $request->tanggal_kembali_rencana)
+                    ->where('detail_peminjaman.alat_id', $alat->id)
+                    ->where('detail_peminjaman.jumlah', $request->jumlah)
+                    ->exists();
+
+                if ($sudahMengajukan) {
+                    throw new \Exception(
+                        'Pengajuan yang sama sudah dikirim dan masih menunggu persetujuan.'
                     );
                 }
 
                 // Buat kode peminjaman unik
                 do {
-                    $kode = 'PJM-' . date('Ymd') . '-' . strtoupper(\Illuminate\Support\Str::random(5));
+                    $kode = 'PJM-'.date('Ymd').'-'.strtoupper(Str::random(5));
                 } while (
                     DB::table('peminjaman')
-                    ->where('kode_peminjaman', $kode)
-                    ->exists()
+                        ->where('kode_peminjaman', $kode)
+                        ->exists()
                 );
 
                 $fotoPath = null;
                 if ($request->hasFile('foto_kondisi')) {
                     $foto = $request->file('foto_kondisi');
                     $folder = public_path('uploads/peminjaman');
-                    if (!is_dir($folder)) {
+                    if (! is_dir($folder)) {
                         mkdir($folder, 0755, true);
                     }
-                    $namaFoto = \Illuminate\Support\Str::uuid() . '.' . $foto->getClientOriginalExtension();
+                    // Ekstensi dari tipe gambar terdeteksi, bukan nama berkas klien.
+                    $ekstensi = in_array($foto->extension(), ['jpg', 'jpeg', 'png', 'webp'], true)
+                        ? $foto->extension()
+                        : 'jpg';
+                    $namaFoto = Str::uuid().'.'.$ekstensi;
                     $foto->move($folder, $namaFoto);
-                    $fotoPath = 'uploads/peminjaman/' . $namaFoto;
+                    $fotoPath = 'uploads/peminjaman/'.$namaFoto;
                 }
 
                 // Simpan data peminjaman
@@ -365,6 +411,7 @@ class PeminjamanController extends Controller
                 ->with('error', $e->getMessage());
         }
     }
+
     public function batalkan($id)
     {
         if (auth()->user()->role !== 'peminjam') {
@@ -380,7 +427,7 @@ class PeminjamanController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (!$peminjaman) {
+                if (! $peminjaman) {
                     throw new \Exception('Pengajuan tidak ditemukan.');
                 }
 

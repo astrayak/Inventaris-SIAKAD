@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -583,6 +584,7 @@ class PageSmokeTest extends TestCase
                 'kelas' => 'XII RPL 1',
                 'no_hp' => '08123456789',
                 'alamat' => 'Jalan Contoh 1',
+                'current_password' => 'password',
             ])
             ->assertRedirect(route('profil.index'));
 
@@ -614,6 +616,39 @@ class PageSmokeTest extends TestCase
             'nama_aplikasi' => 'Inventaris Baru',
             'denda_per_hari' => 2500,
         ]);
+    }
+
+    public function test_logo_sekolah_yang_diunggah_dipakai_di_sidebar_dan_favicon(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin)
+            ->put('/pengaturan', [
+                'nama_sekolah' => 'SMK Contoh',
+                'nama_aplikasi' => 'Inventaris Sekolah',
+                'warna_tema' => '#1746C5',
+                'denda_per_hari' => 1000,
+                'logo' => UploadedFile::fake()->image('logo-baru.png', 128, 128),
+            ])
+            ->assertRedirect(route('pengaturan.index'));
+
+        $logo = DB::table('pengaturan')->value('logo');
+
+        $this->assertNotNull($logo);
+        Storage::disk('public')->assertExists($logo);
+
+        $urlLogo = asset('storage/'.$logo);
+
+        $this->actingAs($this->admin)
+            ->get('/pengaturan')
+            ->assertOk()
+            ->assertSee($urlLogo, false)
+            ->assertSee('Logo ini dipakai di sidebar, halaman masuk, dan favicon tab browser.');
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee($urlLogo, false)
+            ->assertSee('rel="icon"', false);
     }
 
     public function test_pengguna_dapat_masuk_dan_keluar(): void

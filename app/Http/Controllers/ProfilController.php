@@ -9,7 +9,6 @@ use Illuminate\Validation\Rule;
 
 class ProfilController extends Controller
 {
-
     public function updateFoto(Request $request)
     {
         $request->validate([
@@ -56,6 +55,10 @@ class ProfilController extends Controller
     {
         $pengguna = Auth::user();
 
+        // Perubahan email adalah perubahan identitas sensitif: wajib verifikasi
+        // password saat ini agar sesi yang dibajak tidak bisa mengganti email.
+        $emailBerubah = $request->input('email') !== $pengguna->email;
+
         // VALIDASI SEMUA DATA
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -67,7 +70,12 @@ class ProfilController extends Controller
                 Rule::unique('pengguna', 'email')->ignore($pengguna->id),
             ],
 
-            'no_induk' => ['nullable', 'string', 'max:50'],
+            'no_induk' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('pengguna', 'no_induk')->ignore($pengguna->id),
+            ],
             'kelas' => ['nullable', 'string', 'max:100'],
             'jabatan' => ['nullable', 'string', 'max:100'],
             'no_hp' => ['nullable', 'string', 'max:20'],
@@ -80,11 +88,16 @@ class ProfilController extends Controller
                 'mimes:jpg,jpeg,png,webp',
                 'max:2048',
             ],
+
+            'current_password' => [Rule::requiredIf($emailBerubah), 'current_password'],
         ], [
             'name.required' => 'Nama wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'no_induk.unique' => 'Nomor induk sudah digunakan oleh akun lain.',
+            'current_password.required' => 'Masukkan password saat ini untuk mengubah email.',
+            'current_password.current_password' => 'Password saat ini tidak sesuai.',
             'foto_profil.image' => 'File harus berupa gambar.',
             'foto_profil.mimes' => 'Foto harus berformat JPG, PNG, atau WEBP.',
             'foto_profil.max' => 'Ukuran foto maksimal 2 MB.',

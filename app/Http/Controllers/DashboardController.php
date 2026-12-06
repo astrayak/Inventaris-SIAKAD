@@ -30,8 +30,9 @@ class DashboardController extends Controller
             ->where('status', 'menunggu')
             ->count();
 
+        // Stok sudah dikurangi saat disetujui, jadi "disetujui" juga barang keluar.
         $peminjamanAktif = DB::table('peminjaman')
-            ->where('status', 'dipinjam')
+            ->whereIn('status', ['disetujui', 'dipinjam'])
             ->count();
 
         $peminjamanDitolak = DB::table('peminjaman')
@@ -43,7 +44,7 @@ class DashboardController extends Controller
             ->count();
 
         $peminjamanTerlambat = DB::table('peminjaman')
-            ->where('status', 'dipinjam')
+            ->whereIn('status', ['disetujui', 'dipinjam'])
             ->whereDate('tanggal_kembali_rencana', '<', today())
             ->count();
 
@@ -78,7 +79,7 @@ class DashboardController extends Controller
                 ->orderByDesc('log_login.login_at')
                 ->limit(10)
                 ->get();
-                
+
             $peminjamanSelesai = DB::table('peminjaman')
                 ->where('status', 'selesai')
                 ->count();
@@ -149,7 +150,7 @@ class DashboardController extends Controller
 
         $peminjamanSayaAktif = DB::table('peminjaman')
             ->where('pengguna_id', $user->id)
-            ->where('status', 'dipinjam')
+            ->whereIn('status', ['disetujui', 'dipinjam'])
             ->count();
 
         $peminjamanSayaMenunggu = DB::table('peminjaman')

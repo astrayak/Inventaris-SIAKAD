@@ -18,9 +18,9 @@ class UserController extends Controller
             $search = $request->search;
 
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('email', 'like', '%' . $search . '%')
-                    ->orWhere('no_induk', 'like', '%' . $search . '%');
+                $q->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('email', 'like', '%'.$search.'%')
+                    ->orWhere('no_induk', 'like', '%'.$search.'%');
             });
         }
 
@@ -69,7 +69,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:pengguna,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(['admin', 'petugas', 'peminjam'])],
-            'no_induk' => ['nullable', 'string', 'max:50'],
+            'no_induk' => ['nullable', 'string', 'max:50', 'unique:pengguna,no_induk'],
             'kelas' => ['nullable', 'string', 'max:100'],
             'jabatan' => ['nullable', 'string', 'max:100'],
             'no_hp' => ['nullable', 'string', 'max:20'],
@@ -127,7 +127,12 @@ class UserController extends Controller
                 Rule::unique('pengguna', 'email')->ignore($user->id),
             ],
             'role' => ['required', Rule::in(['admin', 'petugas', 'peminjam'])],
-            'no_induk' => ['nullable', 'string', 'max:50'],
+            'no_induk' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('pengguna', 'no_induk')->ignore($user->id),
+            ],
             'kelas' => ['nullable', 'string', 'max:100'],
             'jabatan' => ['nullable', 'string', 'max:100'],
             'no_hp' => ['nullable', 'string', 'max:20'],
@@ -140,7 +145,7 @@ class UserController extends Controller
             $validated['role'] = 'admin';
         }
 
-        if (!empty($validated['password'])) {
+        if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
         } else {
             unset($validated['password']);
@@ -159,7 +164,7 @@ class UserController extends Controller
         }
 
         $user->update([
-            'is_active' => !$user->is_active,
+            'is_active' => ! $user->is_active,
         ]);
 
         return back()->with('success', 'Status pengguna berhasil diperbarui.');
