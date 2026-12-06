@@ -243,7 +243,7 @@
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        (function () {
             var modal = document.getElementById('tolakModal');
             var form = document.getElementById('tolakForm');
 
@@ -261,6 +261,6 @@
                     }, 60);
                 });
             });
-        });
+        })();
     </script>
 @endpush

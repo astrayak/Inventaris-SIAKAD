@@ -271,7 +271,7 @@
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        (function () {
             var editModal = document.getElementById('kategoriEditModal');
             var editForm = document.getElementById('kategoriEditForm');
 
@@ -307,6 +307,6 @@
                 editModal.setAttribute('aria-hidden', 'false');
                 document.body.style.overflow = 'hidden';
             @endif
-        });
+        })();
     </script>
 @endpush

@@ -22,7 +22,7 @@
             </div>
         </div>
 
-        <div class="metric-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div class="metric-grid metric-grid-3">
             <div class="metric">
                 <div class="metric-top">
                     <span class="metric-label">Total peminjaman</span>

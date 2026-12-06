@@ -207,7 +207,10 @@
     </div>
 
     @stack('modals')
-    @stack('scripts')
+
+    <div id="page-scripts">
+        @stack('scripts')
+    </div>
 </body>
 
 </html>

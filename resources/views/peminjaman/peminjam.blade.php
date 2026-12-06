@@ -19,6 +19,11 @@
             </div>
 
             <div class="page-actions">
+                <button type="button" class="btn btn-secondary" id="openPeminjamQRScan">
+                    <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                    Scan QR alat
+                </button>
+
                 <a href="{{ route('riwayat.index') }}" class="btn btn-secondary">
                     <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
                     Riwayat saya
@@ -177,20 +182,32 @@
                                         <td>@include('partials.status-badge', ['status' => $item->status])</td>
 
                                         <td class="cell-actions">
-                                            @if($item->status === 'menunggu')
-                                                <form action="{{ route('peminjaman.batalkan', $item->id) }}" method="POST"
-                                                    data-confirm="Pengajuan akan dibatalkan dan tidak dapat dilanjutkan kembali."
-                                                    data-title="Batalkan {{ $item->kode_peminjaman }}?"
-                                                    data-action="Ya, batalkan">
-                                                    @csrf
+                                            <div class="row" style="justify-content: flex-end; gap: 4px;">
+                                                <button type="button" class="btn btn-secondary btn-sm"
+                                                    data-show-peminjaman-qr="{{ $item->id }}"
+                                                    data-kode-peminjaman="{{ $item->kode_peminjaman }}"
+                                                    title="Tampilkan kode QR peminjaman">
+                                                    <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                                                    QR
+                                                </button>
 
-                                                    <button type="submit" class="btn btn-danger-ghost btn-sm">
-                                                        Batalkan
-                                                    </button>
-                                                </form>
-                                            @else
-                                                <span class="small muted">-</span>
-                                            @endif
+                                                <div hidden id="qr-source-{{ $item->id }}">
+                                                    {!! SimpleSoftwareIO\QrCode\Facades\QrCode::size(180)->margin(1)->generate($item->kode_peminjaman) !!}
+                                                </div>
+
+                                                @if($item->status === 'menunggu')
+                                                    <form action="{{ route('peminjaman.batalkan', $item->id) }}" method="POST"
+                                                        data-confirm="Pengajuan akan dibatalkan dan tidak dapat dilanjutkan kembali."
+                                                        data-title="Batalkan {{ $item->kode_peminjaman }}?"
+                                                        data-action="Ya, batalkan">
+                                                        @csrf
+
+                                                        <button type="submit" class="btn btn-danger-ghost btn-sm">
+                                                            Batalkan
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
                                         </td>
                                     </tr>
                                 @empty
@@ -223,12 +240,20 @@
 
                     <div class="stack" style="gap: 14px;">
                         <div class="field @error('alat_id') has-error @enderror">
-                            <label for="alat_id">Alat <span class="req">*</span></label>
+                            <div class="row-between" style="gap: 8px;">
+                                <label for="alat_id">Alat <span class="req">*</span></label>
+                                <button type="button" class="btn btn-ghost btn-sm" data-open-peminjam-qr
+                                    style="min-height: 26px; padding: 2px 8px; font-size: 0.75rem;">
+                                    <i class="fa-solid fa-qrcode" aria-hidden="true"></i>
+                                    Scan QR
+                                </button>
+                            </div>
                             <select id="alat_id" name="alat_id" class="select" required>
                                 <option value="">Pilih alat</option>
                                 @foreach($alat as $item)
                                     <option value="{{ $item->id }}"
                                         data-stok="{{ $item->stok_tersedia }}"
+                                        data-kode="{{ strtolower($item->kode_alat) }}"
                                         @selected((string) old('alat_id') === (string) $item->id)>
                                         {{ $item->nama_alat }} ({{ $item->stok_tersedia }} tersedia)
                                     </option>
@@ -280,9 +305,36 @@
 
                         <div class="field @error('foto_kondisi') has-error @enderror">
                             <label for="foto_kondisi">Foto kondisi alat <span class="req">*</span></label>
+
+                            <div class="row" style="gap: 8px; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-secondary btn-sm" id="openLiveCamera">
+                                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                                    Kamera langsung
+                                </button>
+
+                                <label for="foto_kondisi" class="btn btn-ghost btn-sm" style="cursor: pointer; margin: 0;">
+                                    <i class="fa-regular fa-image" aria-hidden="true"></i>
+                                    Pilih file / galeri
+                                </label>
+                            </div>
+
                             <input type="file" id="foto_kondisi" name="foto_kondisi" class="input"
                                 accept="image/*" capture="environment" required style="padding: 8px 10px;">
-                            <span class="hint">Ambil foto langsung atau pilih dari galeri. JPG, PNG, atau WEBP, maksimal 5 MB.</span>
+
+                            <div id="fotoPreviewWrap" hidden
+                                style="margin-top: 6px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2);">
+                                <img id="fotoPreviewImg" src="" alt="Preview foto kondisi alat"
+                                    style="display: block; width: 100%; max-height: 180px; object-fit: cover;">
+                                <div class="row-between" style="padding: 6px 10px; border-top: 1px solid var(--line); background: var(--surface);">
+                                    <span class="small muted" id="fotoPreviewName">Foto siap dikirim</span>
+                                    <button type="button" class="btn btn-danger-ghost btn-sm" id="clearFotoBtn"
+                                        style="min-height: 26px; padding: 2px 8px;">
+                                        Hapus
+                                    </button>
+                                </div>
+                            </div>
+
+                            <span class="hint">Ambil foto dengan kamera langsung atau pilih dari galeri. JPG, PNG, atau WEBP, maksimal 5 MB.</span>
                             @error('foto_kondisi')
                                 <span class="error-text">{{ $message }}</span>
                             @enderror
@@ -304,11 +356,88 @@
             </section>
         </div>
     </div>
+
+    {{-- Modal Kamera Langsung --}}
+    <div class="modal" id="liveCameraModal" role="dialog" aria-modal="true" aria-labelledby="liveCameraTitle" aria-hidden="true">
+        <div class="modal-panel" style="max-width: 520px;">
+            <div class="modal-head">
+                <div>
+                    <h2 class="modal-title" id="liveCameraTitle">Foto kondisi alat</h2>
+                    <p class="modal-sub" id="liveCameraStatus">Arahkan kamera ke kondisi alat, lalu tekan Ambil foto.</p>
+                </div>
+
+                <button type="button" class="modal-close" id="liveCameraClose" aria-label="Tutup dialog">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <video id="liveCameraVideo" autoplay playsinline
+                    style="width: 100%; border-radius: var(--radius); background: #000; aspect-ratio: 4 / 3; object-fit: cover;"></video>
+            </div>
+
+            <div class="modal-foot" style="justify-content: space-between;">
+                <button type="button" class="btn btn-secondary btn-sm" id="liveCameraSwitch">
+                    <i class="fa-solid fa-camera-rotate" aria-hidden="true"></i>
+                    Ganti kamera
+                </button>
+
+                <button type="button" class="btn btn-primary" id="liveCameraCapture">
+                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
+                    Ambil foto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Scan QR Alat --}}
+    <div class="modal" id="peminjamQrScanModal" role="dialog" aria-modal="true" aria-labelledby="peminjamQrScanTitle" aria-hidden="true">
+        <div class="modal-panel" style="max-width: 520px;">
+            <div class="modal-head">
+                <div>
+                    <h2 class="modal-title" id="peminjamQrScanTitle">Scan QR alat</h2>
+                    <p class="modal-sub" id="peminjamQrScanStatus">Arahkan kamera ke kode QR alat.</p>
+                </div>
+
+                <button type="button" class="modal-close" id="peminjamQrScanClose" aria-label="Tutup dialog">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <video id="peminjamQrScanVideo" autoplay playsinline
+                    style="width: 100%; border-radius: var(--radius); background: #000; aspect-ratio: 4 / 3; object-fit: cover;"></video>
+                <p class="small muted" style="margin-top: 10px;">
+                    Alat akan dipilih otomatis pada form pengajuan setelah kode QR terbaca.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Kode QR Pengajuan --}}
+    <div class="modal" id="peminjamanQrModal" role="dialog" aria-modal="true" aria-labelledby="peminjamanQrTitle" aria-hidden="true">
+        <div class="modal-panel" style="max-width: 360px;">
+            <div class="modal-head">
+                <div>
+                    <h2 class="modal-title" id="peminjamanQrTitle">Kode QR peminjaman</h2>
+                    <p class="modal-sub" id="peminjamanQrCodeLabel">-</p>
+                </div>
+
+                <button type="button" class="modal-close" data-modal-close aria-label="Tutup dialog">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="modal-body" style="display: grid; place-items: center; padding: 24px;">
+                <div id="peminjamanQrBody" style="background: #fff; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--line);"></div>
+            </div>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        (function () {
             var select = document.getElementById('alat_id');
             var jumlah = document.getElementById('jumlah');
             var hint = document.getElementById('stokHint');
@@ -388,6 +517,6 @@
                 }
                 kembali.min = pinjam.value;
             });
-        });
+        })();
     </script>
 @endpush

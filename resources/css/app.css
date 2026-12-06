@@ -133,6 +133,7 @@
 
 html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
 }
 
@@ -256,7 +257,7 @@ table {
     max-width: 1320px;
     margin: 0 auto;
     padding: 28px 32px 40px;
-    animation: pageIn 260ms var(--ease) both;
+    animation: pageIn 180ms var(--ease) backwards;
 }
 
 .app-footer {
@@ -269,15 +270,31 @@ table {
     flex-wrap: wrap;
 }
 
-body.is-navigating .app-content {
+body.is-page-loading .app-content {
     opacity: 0.55;
-    transform: translateY(3px);
-    transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+    transition: opacity 120ms var(--ease);
+}
+
+body.is-page-loading::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 120;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--brand), transparent) no-repeat;
+    background-size: 45% 100%;
+    animation: pageLoading 900ms linear infinite;
+    pointer-events: none;
 }
 
 @keyframes pageIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes pageLoading {
+    from { background-position: -45% 0; }
+    to { background-position: 145% 0; }
 }
 
 /* ---------- 4. Sidebar ---------- */
@@ -516,8 +533,7 @@ body.sidebar-open .sidebar-scrim {
     gap: 16px;
     min-height: var(--topbar-h);
     padding: 0 32px;
-    background: color-mix(in srgb, var(--paper) 88%, transparent);
-    backdrop-filter: blur(10px);
+    background: var(--paper);
     border-bottom: 1px solid transparent;
 }
 
@@ -860,6 +876,10 @@ body.sidebar-open .sidebar-scrim {
     border-radius: 0;
     background: transparent;
     overflow: visible;
+}
+
+.metric-grid.metric-grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .metric {
@@ -2357,7 +2377,8 @@ body.sidebar-open .sidebar-scrim {
 
     .form-grid { grid-template-columns: minmax(0, 1fr); }
 
-    .metric-grid { grid-template-columns: minmax(0, 1fr); }
+    .metric-grid,
+    .metric-grid.metric-grid-3 { grid-template-columns: minmax(0, 1fr); }
     .dashboard-panels { grid-template-columns: minmax(0, 1fr); }
 
     .timeline.timeline-split,
@@ -2417,9 +2438,14 @@ body.sidebar-open .sidebar-scrim {
         transition-duration: 0.001ms !important;
     }
 
-    body.is-navigating .app-content {
+    body.is-page-loading .app-content {
         opacity: 1;
-        transform: none;
+    }
+
+    body.is-page-loading::after {
+        animation: none;
+        background: var(--brand);
+        opacity: 0.5;
     }
 }
 
