@@ -263,69 +263,71 @@
                         </div>
                     </div>
                 </section>
-
-                <section class="card">
-                    <div class="card-head">
-                        <h2 class="card-title">Pengembalian</h2>
-                    </div>
-
-                    <div class="card-body">
-                        <dl class="kv">
-                            <div class="kv-row">
-                                <dt>Transaksi</dt>
-                                <dd class="numeric">{{ number_format($totalPengembalian) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Unit dikembalikan</dt>
-                                <dd class="numeric">{{ number_format($totalUnitDikembalikan) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Kembali baik</dt>
-                                <dd class="numeric">{{ number_format($pengembalianPerKondisi['baik'] ?? 0) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Rusak ringan</dt>
-                                <dd class="numeric">{{ number_format($pengembalianPerKondisi['rusak_ringan'] ?? 0) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Rusak berat</dt>
-                                <dd class="numeric">{{ number_format($pengembalianPerKondisi['rusak_berat'] ?? 0) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Total denda</dt>
-                                <dd class="numeric">Rp {{ number_format($totalDenda, 0, ',', '.') }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-head">
-                        <h2 class="card-title">Penanganan stok</h2>
-                    </div>
-
-                    <div class="card-body">
-                        <dl class="kv">
-                            <div class="kv-row">
-                                <dt>Dalam penanganan</dt>
-                                <dd class="numeric">{{ number_format($stokDalamPenanganan) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Selesai diperbaiki</dt>
-                                <dd class="numeric">{{ number_format($stokSelesaiDiperbaiki) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Dibuang</dt>
-                                <dd class="numeric">{{ number_format($stokDibuang) }}</dd>
-                            </div>
-                        </dl>
-
-                        <a href="{{ route('pengelolaan-stok.index') }}" class="link small" style="display: inline-block; margin-top: 10px;">
-                            Buka kelola stok
-                        </a>
-                    </div>
-                </section>
             </div>
+        </div>
+
+        <div class="grid grid-2">
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Pengembalian</h2>
+                </div>
+
+                <div class="card-body">
+                    <dl class="kv">
+                        <div class="kv-row">
+                            <dt>Transaksi</dt>
+                            <dd class="numeric">{{ number_format($totalPengembalian) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Unit dikembalikan</dt>
+                            <dd class="numeric">{{ number_format($totalUnitDikembalikan) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Kembali baik</dt>
+                            <dd class="numeric">{{ number_format($pengembalianPerKondisi['baik'] ?? 0) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Rusak ringan</dt>
+                            <dd class="numeric">{{ number_format($pengembalianPerKondisi['rusak_ringan'] ?? 0) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Rusak berat</dt>
+                            <dd class="numeric">{{ number_format($pengembalianPerKondisi['rusak_berat'] ?? 0) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Total denda</dt>
+                            <dd class="numeric">Rp {{ number_format($totalDenda, 0, ',', '.') }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Penanganan stok</h2>
+                </div>
+
+                <div class="card-body">
+                    <dl class="kv">
+                        <div class="kv-row">
+                            <dt>Dalam penanganan</dt>
+                            <dd class="numeric">{{ number_format($stokDalamPenanganan) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Selesai diperbaiki</dt>
+                            <dd class="numeric">{{ number_format($stokSelesaiDiperbaiki) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Dibuang</dt>
+                            <dd class="numeric">{{ number_format($stokDibuang) }}</dd>
+                        </div>
+                    </dl>
+
+                    <a href="{{ route('pengelolaan-stok.index') }}" class="link small" style="display: inline-block; margin-top: 10px;">
+                        Buka kelola stok
+                    </a>
+                </div>
+            </section>
         </div>
     </div>
 @endsection

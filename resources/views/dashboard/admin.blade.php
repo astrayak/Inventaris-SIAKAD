@@ -89,160 +89,166 @@
             </div>
         </div>
 
-        <div class="grid grid-main">
-            <div class="stack">
-                <section class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">Status peminjaman</h2>
-                            <p class="card-sub">Distribusi {{ number_format($totalStatus) }} transaksi berdasarkan status saat ini</p>
-                        </div>
-
-                        <a href="{{ route('laporan.index') }}" class="icon-btn" style="width: 34px; height: 34px;"
-                            aria-label="Buka halaman laporan">
-                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
-                        </a>
+        <div class="dashboard-panels">
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Status peminjaman</h2>
+                        <p class="card-sub">Distribusi {{ number_format($totalStatus) }} transaksi berdasarkan status saat ini</p>
                     </div>
 
-                    <div class="card-body">
-                        <div class="bar-chart">
-                            @foreach($chartStatus as $label => $value)
-                                @php
-                                    $height = $value > 0 ? max(6, round(($value / $maxChart) * 100)) : 3;
-                                @endphp
+                    <a href="{{ route('laporan.index') }}" class="icon-btn" style="width: 34px; height: 34px;"
+                        aria-label="Buka halaman laporan">
+                        <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                    </a>
+                </div>
 
-                                <div class="bar-item">
-                                    <span class="bar-value">{{ number_format($value) }}</span>
-                                    <div class="bar-track">
-                                        <span class="bar-fill {{ $value <= 0 || in_array($label, $barMuted, true) ? 'is-muted' : '' }}"
-                                            style="height: {{ $height }}%;"></span>
-                                    </div>
-                                    <span class="bar-label">{{ $label }}</span>
+                <div class="card-body">
+                    <div class="bar-chart">
+                        @foreach($chartStatus as $label => $value)
+                            @php
+                                $height = $value > 0 ? max(6, round(($value / $maxChart) * 100)) : 3;
+                            @endphp
+
+                            <div class="bar-item">
+                                <span class="bar-value">{{ number_format($value) }}</span>
+                                <div class="bar-track">
+                                    <span class="bar-fill {{ $value <= 0 || in_array($label, $barMuted, true) ? 'is-muted' : '' }}"
+                                        style="height: {{ $height }}%;"></span>
                                 </div>
-                            @endforeach
+                                <span class="bar-label">{{ $label }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Ketepatan waktu</h2>
+                        <p class="card-sub">Peminjaman aktif yang belum terlambat</p>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <div class="gauge-row">
+                        <div class="gauge" style="--value: {{ $ketepatan }};" role="img"
+                            aria-label="Ketepatan waktu {{ $ketepatan }} persen">
+                            <span class="gauge-value">{{ $ketepatan }}%</span>
+                        </div>
+
+                        <div class="gauge-copy">
+                            @if($peminjamanAktif > 0)
+                                <strong>{{ number_format(max(0, $peminjamanAktif - $peminjamanTerlambat)) }} dari {{ number_format($peminjamanAktif) }} tepat waktu</strong>
+                                <span>{{ number_format($peminjamanTerlambat) }} peminjaman melewati tenggat dan perlu ditindak lanjuti.</span>
+                            @else
+                                <strong>Belum ada peminjaman aktif</strong>
+                                <span>Tidak ada alat yang sedang dipinjam saat ini.</span>
+                            @endif
                         </div>
                     </div>
-                </section>
+                </div>
+            </section>
 
-                <section class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">Peminjaman terbaru</h2>
-                            <p class="card-sub">Lima pengajuan terakhir dari pengguna</p>
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Perlu tindakan</h2>
+                </div>
+
+                <div class="card-body">
+                    <dl class="kv">
+                        <div class="kv-row">
+                            <dt>Menunggu persetujuan</dt>
+                            <dd>
+                                <a class="link" href="{{ route('peminjaman.index') }}">
+                                    {{ number_format($peminjamanMenunggu) }}
+                                </a>
+                            </dd>
                         </div>
+                        <div class="kv-row">
+                            <dt>Peminjaman terlambat</dt>
+                            <dd>{{ number_format($peminjamanTerlambat) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Pengembalian hari ini</dt>
+                            <dd>{{ number_format($pengembalianHariIni) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Pengajuan ditolak</dt>
+                            <dd>{{ number_format($peminjamanDitolak) }}</dd>
+                        </div>
+                    </dl>
+                </div>
+            </section>
+        </div>
 
-                        <a href="{{ route('peminjaman.index') }}" class="link small">Lihat semua</a>
-                    </div>
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Peminjaman terbaru</h2>
+                    <p class="card-sub">Lima pengajuan terakhir dari pengguna</p>
+                </div>
 
-                    <div class="table-wrap">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Kode</th>
-                                    <th>Peminjam</th>
-                                    <th>Tanggal pinjam</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($peminjamanTerbaru as $item)
-                                    <tr>
-                                        <td class="cell-strong">{{ $item->kode_peminjaman }}</td>
-                                        <td>{{ $item->nama_peminjam }}</td>
-                                        <td class="nowrap">
-                                            {{ \Carbon\Carbon::parse($item->tanggal_pinjam)->locale('id')->translatedFormat('d M Y') }}
-                                        </td>
-                                        <td>
-                                            @include('partials.status-badge', ['status' => $item->status])
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4">
-                                            <div class="table-empty">
-                                                <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-                                                <strong>Belum ada peminjaman</strong>
-                                                <span>Pengajuan dari pengguna akan muncul di sini.</span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                <a href="{{ route('peminjaman.index') }}" class="link small">Lihat semua</a>
             </div>
 
-            <div class="stack">
-                <section class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">Ketepatan waktu</h2>
-                            <p class="card-sub">Peminjaman aktif yang belum terlambat</p>
-                        </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Peminjam</th>
+                            <th>Tanggal pinjam</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($peminjamanTerbaru as $item)
+                            <tr>
+                                <td class="cell-strong">{{ $item->kode_peminjaman }}</td>
+                                <td>{{ $item->nama_peminjam }}</td>
+                                <td class="nowrap">
+                                    {{ \Carbon\Carbon::parse($item->tanggal_pinjam)->locale('id')->translatedFormat('d M Y') }}
+                                </td>
+                                <td>
+                                    @include('partials.status-badge', ['status' => $item->status])
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4">
+                                    <div class="table-empty">
+                                        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+                                        <strong>Belum ada peminjaman</strong>
+                                        <span>Pengajuan dari pengguna akan muncul di sini.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Aktivitas masuk</h2>
+                    <p class="card-sub">Sepuluh login terakhir</p>
+                </div>
+            </div>
+
+            <div class="card-body">
+                @if($loginTerbaru->isEmpty())
+                    <div class="empty" style="padding: 26px 10px;">
+                        <span class="empty-icon"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
+                        <strong class="empty-title">Belum ada aktivitas</strong>
+                        <span class="empty-text">Riwayat login pengguna akan tampil di sini.</span>
                     </div>
-
-                    <div class="card-body">
-                        <div class="gauge-row">
-                            <div class="gauge" style="--value: {{ $ketepatan }};" role="img"
-                                aria-label="Ketepatan waktu {{ $ketepatan }} persen">
-                                <span class="gauge-value">{{ $ketepatan }}%</span>
-                            </div>
-
-                            <div class="gauge-copy">
-                                @if($peminjamanAktif > 0)
-                                    <strong>{{ number_format(max(0, $peminjamanAktif - $peminjamanTerlambat)) }} dari {{ number_format($peminjamanAktif) }} tepat waktu</strong>
-                                    <span>{{ number_format($peminjamanTerlambat) }} peminjaman melewati tenggat dan perlu ditindak lanjuti.</span>
-                                @else
-                                    <strong>Belum ada peminjaman aktif</strong>
-                                    <span>Tidak ada alat yang sedang dipinjam saat ini.</span>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-head">
-                        <h2 class="card-title">Perlu tindakan</h2>
-                    </div>
-
-                    <div class="card-body">
-                        <dl class="kv">
-                            <div class="kv-row">
-                                <dt>Menunggu persetujuan</dt>
-                                <dd>
-                                    <a class="link" href="{{ route('peminjaman.index') }}">
-                                        {{ number_format($peminjamanMenunggu) }}
-                                    </a>
-                                </dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Peminjaman terlambat</dt>
-                                <dd>{{ number_format($peminjamanTerlambat) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Pengembalian hari ini</dt>
-                                <dd>{{ number_format($pengembalianHariIni) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Pengajuan ditolak</dt>
-                                <dd>{{ number_format($peminjamanDitolak) }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">Aktivitas masuk</h2>
-                            <p class="card-sub">Sepuluh login terakhir</p>
-                        </div>
-                    </div>
-
-                    <div class="card-body">
-                        @forelse($loginTerbaru as $login)
+                @else
+                    <div class="timeline timeline-split">
+                        @foreach($loginTerbaru as $login)
                             <div class="timeline-item">
                                 <x-avatar :user="(object) ['name' => $login->nama_pengguna, 'foto_profil' => $login->foto_profil]" />
 
@@ -255,16 +261,10 @@
                                     {{ \Carbon\Carbon::parse($login->login_at)->locale('id')->diffForHumans(short: true) }}
                                 </span>
                             </div>
-                        @empty
-                            <div class="empty" style="padding: 26px 10px;">
-                                <span class="empty-icon"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
-                                <strong class="empty-title">Belum ada aktivitas</strong>
-                                <span class="empty-text">Riwayat login pengguna akan tampil di sini.</span>
-                            </div>
-                        @endforelse
+                        @endforeach
                     </div>
-                </section>
+                @endif
             </div>
-        </div>
+        </section>
     </div>
 @endsection

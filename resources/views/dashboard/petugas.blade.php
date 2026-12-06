@@ -86,158 +86,156 @@
             </div>
         </div>
 
-        <div class="grid grid-main">
+        <div class="dashboard-panels">
             <section class="card">
                 <div class="card-head">
                     <div>
-                        <h2 class="card-title">Pengajuan terbaru</h2>
-                        <p class="card-sub">Lima peminjaman terakhir yang masuk</p>
+                        <h2 class="card-title">Ketepatan waktu</h2>
+                        <p class="card-sub">Peminjaman aktif yang belum terlambat</p>
                     </div>
-
-                    <a href="{{ route('peminjaman.index') }}" class="link small">Lihat semua</a>
                 </div>
 
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Kode</th>
-                                <th>Peminjam</th>
-                                <th>Tanggal pinjam</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @forelse($peminjamanTerbaru as $item)
-                                <tr>
-                                    <td class="cell-strong">{{ $item->kode_peminjaman }}</td>
-                                    <td>{{ $item->nama_peminjam }}</td>
-                                    <td class="nowrap">
-                                        {{ \Carbon\Carbon::parse($item->tanggal_pinjam)->locale('id')->translatedFormat('d M Y') }}
-                                    </td>
-                                    <td>
-                                        @include('partials.status-badge', ['status' => $item->status])
-                                    </td>
-                                </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="4">
-                                        <div class="table-empty">
-                                            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-                                            <strong>Belum ada peminjaman</strong>
-                                            <span>Pengajuan dari pengguna akan muncul di sini.</span>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                <div class="card-body">
+                    <div class="gauge-row">
+                        <div class="gauge" style="--value: {{ $ketepatan }};" role="img"
+                            aria-label="Ketepatan waktu {{ $ketepatan }} persen">
+                            <span class="gauge-value">{{ $ketepatan }}%</span>
+                        </div>
+
+                        <div class="gauge-copy">
+                            @if($peminjamanAktif > 0)
+                                <strong>{{ number_format(max(0, $peminjamanAktif - $peminjamanTerlambat)) }} dari {{ number_format($peminjamanAktif) }} tepat waktu</strong>
+                                <span>{{ number_format($peminjamanTerlambat) }} peminjaman melewati tenggat dan perlu ditindak lanjuti.</span>
+                            @else
+                                <strong>Belum ada peminjaman aktif</strong>
+                                <span>Tidak ada alat yang sedang dipinjam saat ini.</span>
+                            @endif
+                        </div>
+                    </div>
                 </div>
             </section>
 
-            <div class="stack">
-                <section class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">Ketepatan waktu</h2>
-                            <p class="card-sub">Peminjaman aktif yang belum terlambat</p>
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="card-title">Perlu tindakan</h2>
+                </div>
+
+                <div class="card-body">
+                    <dl class="kv">
+                        <div class="kv-row">
+                            <dt>Menunggu persetujuan</dt>
+                            <dd>
+                                <a class="link" href="{{ route('peminjaman.index') }}">
+                                    {{ number_format($peminjamanMenunggu) }}
+                                </a>
+                            </dd>
                         </div>
+                        <div class="kv-row">
+                            <dt>Peminjaman aktif</dt>
+                            <dd>{{ number_format($peminjamanAktif) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Pengembalian hari ini</dt>
+                            <dd>{{ number_format($pengembalianHariIni) }}</dd>
+                        </div>
+                        <div class="kv-row">
+                            <dt>Peminjaman terlambat</dt>
+                            <dd>{{ number_format($peminjamanTerlambat) }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="card-foot">
+                    <a href="{{ route('pengembalian.index') }}" class="link small">
+                        Buka daftar pengembalian
+                    </a>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2 class="card-title">Alur kerja</h2>
+                        <p class="card-sub">Langkah singkat pengelolaan alat</p>
                     </div>
+                </div>
 
-                    <div class="card-body">
-                        <div class="gauge-row">
-                            <div class="gauge" style="--value: {{ $ketepatan }};" role="img"
-                                aria-label="Ketepatan waktu {{ $ketepatan }} persen">
-                                <span class="gauge-value">{{ $ketepatan }}%</span>
-                            </div>
-
-                            <div class="gauge-copy">
-                                @if($peminjamanAktif > 0)
-                                    <strong>{{ number_format(max(0, $peminjamanAktif - $peminjamanTerlambat)) }} dari {{ number_format($peminjamanAktif) }} tepat waktu</strong>
-                                    <span>{{ number_format($peminjamanTerlambat) }} peminjaman melewati tenggat dan perlu ditindak lanjuti.</span>
-                                @else
-                                    <strong>Belum ada peminjaman aktif</strong>
-                                    <span>Tidak ada alat yang sedang dipinjam saat ini.</span>
-                                @endif
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <span class="timeline-dot"><i class="fa-solid fa-1" aria-hidden="true"></i></span>
+                            <div class="timeline-body">
+                                <strong>Tinjau pengajuan</strong>
+                                <span>Periksa stok dan setujui atau tolak dengan alasan.</span>
                             </div>
                         </div>
-                    </div>
-                </section>
 
-                <section class="card">
-                    <div class="card-head">
-                        <h2 class="card-title">Perlu tindakan</h2>
-                    </div>
-
-                    <div class="card-body">
-                        <dl class="kv">
-                            <div class="kv-row">
-                                <dt>Menunggu persetujuan</dt>
-                                <dd>
-                                    <a class="link" href="{{ route('peminjaman.index') }}">
-                                        {{ number_format($peminjamanMenunggu) }}
-                                    </a>
-                                </dd>
+                        <div class="timeline-item">
+                            <span class="timeline-dot"><i class="fa-solid fa-2" aria-hidden="true"></i></span>
+                            <div class="timeline-body">
+                                <strong>Catat pengembalian</strong>
+                                <span>Denda keterlambatan dihitung otomatis oleh sistem.</span>
                             </div>
-                            <div class="kv-row">
-                                <dt>Peminjaman aktif</dt>
-                                <dd>{{ number_format($peminjamanAktif) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Pengembalian hari ini</dt>
-                                <dd>{{ number_format($pengembalianHariIni) }}</dd>
-                            </div>
-                            <div class="kv-row">
-                                <dt>Peminjaman terlambat</dt>
-                                <dd>{{ number_format($peminjamanTerlambat) }}</dd>
-                            </div>
-                        </dl>
-                    </div>
-
-                    <div class="card-foot">
-                        <a href="{{ route('pengembalian.index') }}" class="link small">
-                            Buka daftar pengembalian
-                        </a>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-head">
-                        <div>
-                            <h2 class="card-title">Alur kerja</h2>
-                            <p class="card-sub">Langkah singkat pengelolaan alat</p>
                         </div>
-                    </div>
 
-                    <div class="card-body">
-                        <div class="timeline">
-                            <div class="timeline-item">
-                                <span class="timeline-dot"><i class="fa-solid fa-1" aria-hidden="true"></i></span>
-                                <div class="timeline-body">
-                                    <strong>Tinjau pengajuan</strong>
-                                    <span>Periksa stok dan setujui atau tolak dengan alasan.</span>
-                                </div>
-                            </div>
-
-                            <div class="timeline-item">
-                                <span class="timeline-dot"><i class="fa-solid fa-2" aria-hidden="true"></i></span>
-                                <div class="timeline-body">
-                                    <strong>Catat pengembalian</strong>
-                                    <span>Denda keterlambatan dihitung otomatis oleh sistem.</span>
-                                </div>
-                            </div>
-
-                            <div class="timeline-item">
-                                <span class="timeline-dot"><i class="fa-solid fa-3" aria-hidden="true"></i></span>
-                                <div class="timeline-body">
-                                    <strong>Tindak lanjuti kerusakan</strong>
-                                    <span>Mulai perbaikan atau tandai alat rusak berat.</span>
-                                </div>
+                        <div class="timeline-item">
+                            <span class="timeline-dot"><i class="fa-solid fa-3" aria-hidden="true"></i></span>
+                            <div class="timeline-body">
+                                <strong>Tindak lanjuti kerusakan</strong>
+                                <span>Mulai perbaikan atau tandai alat rusak berat.</span>
                             </div>
                         </div>
                     </div>
-                </section>
-            </div>
+                </div>
+            </section>
         </div>
+
+        <section class="card">
+            <div class="card-head">
+                <div>
+                    <h2 class="card-title">Pengajuan terbaru</h2>
+                    <p class="card-sub">Lima peminjaman terakhir yang masuk</p>
+                </div>
+
+                <a href="{{ route('peminjaman.index') }}" class="link small">Lihat semua</a>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Peminjam</th>
+                            <th>Tanggal pinjam</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($peminjamanTerbaru as $item)
+                            <tr>
+                                <td class="cell-strong">{{ $item->kode_peminjaman }}</td>
+                                <td>{{ $item->nama_peminjam }}</td>
+                                <td class="nowrap">
+                                    {{ \Carbon\Carbon::parse($item->tanggal_pinjam)->locale('id')->translatedFormat('d M Y') }}
+                                </td>
+                                <td>
+                                    @include('partials.status-badge', ['status' => $item->status])
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4">
+                                    <div class="table-empty">
+                                        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+                                        <strong>Belum ada peminjaman</strong>
+                                        <span>Pengajuan dari pengguna akan muncul di sini.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </div>
 @endsection
