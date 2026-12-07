@@ -26,7 +26,9 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:login')
         ->name('login.process');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.process');
+    Route::post('/register', [AuthController::class, 'register'])
+        ->middleware('throttle:register')
+        ->name('register.process');
 });
 
 Route::middleware('auth')->group(function () {

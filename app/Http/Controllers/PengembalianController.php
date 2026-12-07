@@ -171,11 +171,11 @@ class PengembalianController extends Controller
                     ->first();
 
                 if (! $peminjaman) {
-                    throw new \Exception('Data peminjaman tidak ditemukan.');
+                    throw new \RuntimeException('Data peminjaman tidak ditemukan.');
                 }
 
                 if (! in_array($peminjaman->status, ['disetujui', 'dipinjam'])) {
-                    throw new \Exception('Peminjaman ini tidak dapat diproses pengembaliannya.');
+                    throw new \RuntimeException('Peminjaman ini tidak dapat diproses pengembaliannya.');
                 }
 
                 // Ambil seluruh detail pinjaman
@@ -185,7 +185,7 @@ class PengembalianController extends Controller
                     ->get();
 
                 if ($detailPinjaman->isEmpty()) {
-                    throw new \Exception('Detail alat peminjaman tidak ditemukan.');
+                    throw new \RuntimeException('Detail alat peminjaman tidak ditemukan.');
                 }
 
                 // Denda dihitung di server dari keterlambatan, bukan dari input pengguna
@@ -230,7 +230,7 @@ class PengembalianController extends Controller
                     $sisa = $detail->jumlah - $sudahDikembalikan;
 
                     if ($jumlah > $sisa) {
-                        throw new \Exception(
+                        throw new \RuntimeException(
                             'Jumlah pengembalian melebihi sisa alat yang belum dikembalikan.'
                         );
                     }
@@ -284,7 +284,7 @@ class PengembalianController extends Controller
                 }
 
                 if (! $adaPengembalian) {
-                    throw new \Exception('Masukkan minimal satu jumlah alat yang dikembalikan.');
+                    throw new \RuntimeException('Masukkan minimal satu jumlah alat yang dikembalikan.');
                 }
 
                 // Simpan total denda pada header agar riwayat menampilkan nilai yang benar
@@ -321,10 +321,17 @@ class PengembalianController extends Controller
             return redirect()
                 ->route('pengembalian.index')
                 ->with('success', 'Pengembalian alat berhasil diproses.');
-        } catch (\Throwable $e) {
+        } catch (\RuntimeException $e) {
             return redirect()
                 ->route('pengembalian.index')
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            // Kesalahan database tidak boleh tampil ke pengguna.
+            report($e);
+
+            return redirect()
+                ->route('pengembalian.index')
+                ->with('error', 'Pengembalian gagal diproses. Silakan coba lagi.');
         }
     }
 }

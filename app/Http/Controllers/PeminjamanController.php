@@ -320,11 +320,11 @@ class PeminjamanController extends Controller
                     ->first();
 
                 if (! $alat || ! $alat->is_active) {
-                    throw new \Exception('Alat tidak tersedia atau sudah dinonaktifkan.');
+                    throw new \RuntimeException('Alat tidak tersedia atau sudah dinonaktifkan.');
                 }
 
                 if ($alat->stok_tersedia < $request->jumlah) {
-                    throw new \Exception(
+                    throw new \RuntimeException(
                         'Stok '.$alat->nama_alat.
                             ' tidak mencukupi. Tersedia: '.$alat->stok_tersedia
                     );
@@ -343,7 +343,7 @@ class PeminjamanController extends Controller
                     ->exists();
 
                 if ($sudahMengajukan) {
-                    throw new \Exception(
+                    throw new \RuntimeException(
                         'Pengajuan yang sama sudah dikirim dan masih menunggu persetujuan.'
                     );
                 }
@@ -404,11 +404,19 @@ class PeminjamanController extends Controller
             return redirect()
                 ->route('peminjaman.index')
                 ->with('success', 'Pengajuan peminjaman berhasil dikirim dan menunggu persetujuan.');
-        } catch (\Exception $e) {
+        } catch (\RuntimeException $e) {
             return redirect()
                 ->back()
                 ->withInput()
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            // Kesalahan database tidak boleh tampil ke pengguna.
+            report($e);
+
+            return redirect()
+                ->back()
+                ->withInput()
+                ->with('error', 'Pengajuan gagal diproses. Silakan coba lagi.');
         }
     }
 
@@ -428,11 +436,11 @@ class PeminjamanController extends Controller
                     ->first();
 
                 if (! $peminjaman) {
-                    throw new \Exception('Pengajuan tidak ditemukan.');
+                    throw new \RuntimeException('Pengajuan tidak ditemukan.');
                 }
 
                 if ($peminjaman->status !== 'menunggu') {
-                    throw new \Exception(
+                    throw new \RuntimeException(
                         'Pengajuan tidak dapat dibatalkan karena sudah diproses.'
                     );
                 }
@@ -447,9 +455,14 @@ class PeminjamanController extends Controller
 
             return redirect()->route('peminjaman.index')
                 ->with('success', 'Pengajuan peminjaman berhasil dibatalkan.');
-        } catch (\Exception $e) {
+        } catch (\RuntimeException $e) {
             return redirect()->route('peminjaman.index')
                 ->with('error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('peminjaman.index')
+                ->with('error', 'Pembatalan gagal diproses. Silakan coba lagi.');
         }
     }
 }

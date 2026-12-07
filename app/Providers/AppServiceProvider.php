@@ -46,5 +46,16 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(6)->by($email.'|'.$request->ip());
         });
+
+        /*
+        |--------------------------------------------------------------------------
+        | Batas pembuatan akun
+        |--------------------------------------------------------------------------
+        | Pendaftaran terbuka untuk umum, jadi dibatasi per alamat IP agar satu
+        | sumber tidak dapat membanjiri tabel pengguna dengan akun palsu.
+        */
+        RateLimiter::for('register', function (Request $request): Limit {
+            return Limit::perMinute(5)->by($request->ip());
+        });
     }
 }

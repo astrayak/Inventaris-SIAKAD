@@ -1,0 +1,169 @@
+/* ==========================================================================
+   KOMPATIBILITAS KELAS LAMA INVENTARIS
+
+   shared-tailwind/src/styles/inventaris.css memetakan sebagian besar kelas
+   lama aplikasi ini. Berkas ini melengkapi kelas yang masih dipakai view
+   tetapi belum ada padanannya di design system.
+   ========================================================================== */
+
+/* Topbar tanpa latar persegi panjang, garis bawah, maupun efek kaca. */
+.topbar {
+    background-color: transparent;
+    border-bottom: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* Tanpa panel latar di topbar: kolom pencarian, tombol ikon, dan profil
+   menyatu langsung dengan latar topbar (tanpa kotak putih). */
+.topbar .topbar-search,
+.topbar .icon-btn,
+.topbar .user-menu-btn {
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.topbar .topbar-search:focus-within {
+    background-color: transparent;
+    border-color: color-mix(in srgb, var(--ds-brand) 40%, #ffffff);
+}
+
+.topbar .icon-btn:hover,
+.topbar .user-menu-btn:hover {
+    background-color: color-mix(in srgb, var(--ds-brand) 7%, transparent);
+}
+
+.grid {
+    display: grid;
+    gap: 14px;
+}
+
+.grid-main {
+    align-items: start;
+}
+
+@media (min-width: 1181px) {
+    .grid-main {
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    }
+}
+
+.grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1024px) {
+    .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .grid-2,
+    .grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.divider {
+    height: 1px;
+    margin: 0;
+    background-color: color-mix(in srgb, var(--ds-brand) 8%, #ece6da);
+    border: 0;
+}
+
+.card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 20px;
+    background-color: rgb(255 255 255 / 0.9);
+    border-top: 1px solid color-mix(in srgb, var(--ds-brand) 8%, rgb(255 255 255 / 0.6));
+    border-radius: 0 0 var(--ds-radius-card) var(--ds-radius-card);
+}
+
+.detail-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+}
+
+.detail-list > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 9px 0;
+    font-size: 12px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ds-brand) 6%, #f2eee7);
+}
+
+.detail-list > div:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.detail-list dt,
+.detail-list .dt {
+    color: var(--ds-ink-muted);
+}
+
+.detail-list dd,
+.detail-list .dd {
+    margin: 0;
+    color: var(--ds-ink);
+    font-weight: 700;
+    text-align: right;
+}
+
+.item-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.avatar-lg {
+    width: 72px;
+    height: 72px;
+    font-size: 28px;
+}
+
+.avatar-xl {
+    width: 104px;
+    height: 104px;
+    font-size: 40px;
+}
+
+.btn-danger-ghost {
+    color: #b91c1c;
+    background-color: transparent;
+    border-color: transparent;
+}
+
+.btn-danger-ghost:hover {
+    color: #991b1b;
+    background-color: rgb(239 68 68 / 0.1);
+    border-color: rgb(239 68 68 / 0.2);
+}
+
+.range {
+    width: 100%;
+    accent-color: var(--ds-brand);
+    cursor: pointer;
+}
+
+.notice.is-info > i {
+    color: var(--ds-brand);
+}
+
+.notice.is-info {
+    border-left-color: var(--ds-brand);
+}

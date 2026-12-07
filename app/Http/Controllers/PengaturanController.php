@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pengaturan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 
 class PengaturanController extends Controller
@@ -33,7 +34,7 @@ class PengaturanController extends Controller
      */
     public function update(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_sekolah' => 'required|string|max:255',
             'nama_aplikasi' => 'required|string|max:255',
             'alamat' => 'nullable|string|max:255',
@@ -54,7 +55,8 @@ class PengaturanController extends Controller
             $pengaturan = new Pengaturan;
         }
 
-        $data = $request->except('logo');
+        // Hanya kolom yang lolos validasi yang disimpan.
+        $data = Arr::except($validated, ['logo']);
 
         // Upload logo baru jika tersedia
         if ($request->hasFile('logo')) {

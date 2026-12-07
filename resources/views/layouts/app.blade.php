@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" data-theme="light" data-ds-app="inventaris" data-ds-palette="4">
 
 <head>
     <meta charset="UTF-8">
